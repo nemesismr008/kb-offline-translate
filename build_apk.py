@@ -104,8 +104,8 @@ for pkg, node in manifest_app_nodes:
                 existing.append(sub)
 
 base_root.attrib["package"] = "io.github.nemesismr008.kbtranslate"
-base_root.attrib[f"{{{ANDROID_NS}}}versionCode"] = "1"
-base_root.attrib[f"{{{ANDROID_NS}}}versionName"] = "1.0"
+base_root.attrib[f"{{{ANDROID_NS}}}versionCode"] = "2"
+base_root.attrib[f"{{{ANDROID_NS}}}versionName"] = "1.1"
 
 merged_manifest = os.path.join(BUILD_DIR, "AndroidManifest.xml")
 base_tree.write(merged_manifest, encoding="utf-8", xml_declaration=True)
