@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Rounded Keyboard Base -->
+    <path
+        android:pathData="M24,42 C24,38.69 26.69,36 30,36 L78,36 C81.31,36 84,38.69 84,42 L84,72 C84,75.31 81.31,78 78,78 L30,78 C26.69,78 24,75.31 24,72 Z"
+        android:fillColor="#FFFFFF" />
+    <!-- Top Key Row -->
+    <path
+        android:pathData="M30,44h8v6h-8z M42,44h8v6h-8z M54,44h8v6h-8z M66,44h12v6h-12z"
+        android:fillColor="#D3E3FD" />
+    <!-- Middle Key Row -->
+    <path
+        android:pathData="M30,54h10v6h-10z M44,54h8v6h-8z M56,54h8v6h-8z M68,54h10v6h-10z"
+        android:fillColor="#D3E3FD" />
+    <!-- Spacebar Row -->
+    <path
+        android:pathData="M30,64h8v6h-8z M42,64h24v6h-24z M70,64h8v6h-8z"
+        android:fillColor="#0B57D0" />
+    <!-- Floating Translation Spark Badge -->
+    <path
+        android:pathData="M72,22 C79.18,22 85,27.82 85,35 C85,42.18 79.18,48 72,48 C64.82,48 59,42.18 59,35 C59,27.82 64.82,22 72,22 Z"
+        android:fillColor="#38BDF8" />
+    <!-- 4-point Spark / AI Translate Emblem -->
+    <path
+        android:pathData="M72,26 L74.2,32.8 L81,35 L74.2,37.2 L72,44 L69.8,37.2 L63,35 L69.8,32.8 Z"
+        android:fillColor="#FFFFFF" />
+</vector>
