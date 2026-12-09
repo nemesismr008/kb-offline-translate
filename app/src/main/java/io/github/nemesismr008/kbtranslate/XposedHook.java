@@ -55,7 +55,8 @@ public class XposedHook implements IXposedHookLoadPackage {
         return EXECUTOR;
     }
 
-    private static WeakReference<View> lastInputView = new WeakReference<>(null);
+    private static final java.util.Map<InputMethodService, WeakReference<View>> INPUT_VIEWS =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     private static final java.util.Set<Class<?>> HOOKED_IMS_CLASSES = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
     private static String lastOriginalText = null;
     private static String currentSrc = "bn";
@@ -90,10 +91,11 @@ public class XposedHook implements IXposedHookLoadPackage {
                         @Override
                         protected void afterHookedMethod(MethodHookParam param) {
                             View v = (View) param.getResult();
-                            if (v != null) {
-                                lastInputView = new WeakReference<>(v);
+                            InputMethodService ims = (InputMethodService) param.thisObject;
+                            if (v != null && ims != null) {
+                                INPUT_VIEWS.put(ims, new WeakReference<>(v));
                             }
-                            hookConcreteComputeInsets((InputMethodService) param.thisObject);
+                            hookConcreteComputeInsets(ims);
                         }
                     }
             );
@@ -295,20 +297,19 @@ public class XposedHook implements IXposedHookLoadPackage {
             srcBtn.setOnClickListener(openPicker);
             tgtBtn.setOnClickListener(openPicker);
 
-            swapBtn.setOnClickListener(v -> executor().execute(() -> {
-                try {
-                    Bundle res = callEngine(ctx.getApplicationContext(), "swap", null);
-                    if (res != null && res.getString("error") == null) {
-                        currentSrc = res.getString("source", currentSrc);
-                        currentTgt = res.getString("target", currentTgt);
-                        main().post(() -> updateLabels(rootOverlay));
-                    } else {
-                        main().post(() -> Toast.makeText(ctx, "Open KB Offline Translate app first", Toast.LENGTH_SHORT).show());
-                    }
-                } catch (Throwable t) {
-                    main().post(() -> Toast.makeText(ctx, "Open KB Offline Translate app first", Toast.LENGTH_SHORT).show());
-                }
-            }));
+            swapBtn.setOnClickListener(v -> {
+                String tmp = currentSrc;
+                currentSrc = currentTgt;
+                currentTgt = tmp;
+                updateLabels(rootOverlay);
+                rootOverlay.requestLayout();
+                executor().execute(() -> {
+                    Bundle args = new Bundle();
+                    args.putString("source", currentSrc);
+                    args.putString("target", currentTgt);
+                    callEngine(ctx.getApplicationContext(), "setConfig", args);
+                });
+            });
 
             translateBtn.setOnClickListener(v -> performOfflineTranslate(ims, translateBtn));
 
@@ -460,8 +461,8 @@ public class XposedHook implements IXposedHookLoadPackage {
         } catch (Throwable ignored) {
         }
         try (java.net.Socket socket = new java.net.Socket()) {
-            socket.connect(new java.net.InetSocketAddress(java.net.InetAddress.getLoopbackAddress(), SERVER_PORT), 2000);
-            socket.setSoTimeout(10000);
+            socket.connect(new java.net.InetSocketAddress(java.net.InetAddress.getByName("127.0.0.1"), SERVER_PORT), 2000);
+            socket.setSoTimeout(15000);
             org.json.JSONObject req = new org.json.JSONObject();
             req.put("action", action);
             if (args != null) {
@@ -538,7 +539,8 @@ public class XposedHook implements IXposedHookLoadPackage {
     }
 
     private ViewGroup findInputContainer(InputMethodService ims) {
-        View inputView = lastInputView.get();
+        WeakReference<View> ref = INPUT_VIEWS.get(ims);
+        View inputView = ref != null ? ref.get() : null;
         if (inputView != null && inputView.getParent() instanceof FrameLayout) {
             return (ViewGroup) inputView.getParent();
         }
@@ -562,9 +564,12 @@ public class XposedHook implements IXposedHookLoadPackage {
     }
 
     private String readAllText(InputConnection ic) {
-        ExtractedText et = ic.getExtractedText(new ExtractedTextRequest(), 0);
-        if (et != null && et.text != null) {
-            return et.text.toString();
+        try {
+            ExtractedText et = ic.getExtractedText(new ExtractedTextRequest(), 0);
+            if (et != null && et.text != null && et.text.length() > 0) {
+                return et.text.toString();
+            }
+        } catch (Throwable ignored) {
         }
         CharSequence before = ic.getTextBeforeCursor(2000, 0);
         CharSequence after = ic.getTextAfterCursor(2000, 0);
@@ -577,6 +582,7 @@ public class XposedHook implements IXposedHookLoadPackage {
     private void replaceAllText(InputConnection ic, String newText) {
         ic.beginBatchEdit();
         try {
+            ic.finishComposingText();
             CharSequence before = ic.getTextBeforeCursor(5000, 0);
             CharSequence after = ic.getTextAfterCursor(5000, 0);
             int beforeLen = before != null ? before.length() : 0;

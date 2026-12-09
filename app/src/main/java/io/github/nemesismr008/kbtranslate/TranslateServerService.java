@@ -72,7 +72,9 @@ public class TranslateServerService extends Service {
         running = true;
         pool.execute(() -> {
             try {
-                serverSocket = new ServerSocket(PORT, 16, InetAddress.getLoopbackAddress());
+                serverSocket = new ServerSocket();
+                serverSocket.setReuseAddress(true);
+                serverSocket.bind(new java.net.InetSocketAddress(InetAddress.getByName("127.0.0.1"), PORT), 16);
                 while (running) {
                     Socket client = serverSocket.accept();
                     pool.execute(() -> handleClient(client));
@@ -141,7 +143,7 @@ public class TranslateServerService extends Service {
                                     .build());
                             CACHE.put(key, tr);
                         }
-                        String translated = Tasks.await(tr.translate(text), 10, TimeUnit.SECONDS);
+                        String translated = Tasks.await(tr.translate(text), 15, TimeUnit.SECONDS);
                         resp.put("translated", translated);
                     } catch (Exception e) {
                         String msg = e.getCause() != null ? e.getCause().getMessage() : e.getMessage();
